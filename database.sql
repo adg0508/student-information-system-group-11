@@ -31,14 +31,14 @@ CREATE TABLE sis.course (
     course_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     code VARCHAR(10) NOT NULL UNIQUE,
     title VARCHAR(120) NOT NULL,
-    credits INTEGER NOT NULL,
+    credits INTEGER NOT NULL CHECK (credits > 0),
     department_id INTEGER NOT NULL REFERENCES sis.department(department_id)
 );
 
 CREATE TABLE sis.semester (
     semester_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     academic_year TEXT NOT NULL,
-    term TEXT NOT NULL,
+    term TEXT NOT NULL CHECK (term IN ('Fall', 'Spring', 'Summer')),
     start_date DATE NOT NULL,
     end_date DATE NOT NULL,
     UNIQUE (academic_year, term),
@@ -58,7 +58,7 @@ CREATE TABLE sis.enrollment (
     enrollment_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     student_id INTEGER NOT NULL REFERENCES sis.student(student_id),
     section_id INTEGER NOT NULL REFERENCES sis.course_section(section_id),
-    grade NUMERIC(5,2),
+    grade NUMERIC(5,2) CHECK (grade BETWEEN 0 AND 100),
     UNIQUE (student_id, section_id)
 );
 
