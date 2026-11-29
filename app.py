@@ -107,8 +107,24 @@ def option_label(table, row):
     if table == 'semester':
         return f"{row['academic_year']} {row['term']}"
     if table == 'course_section':
-        return f"Section ID {row['section_id']} / Course ID {row['course_id']} / Semester ID {row['semester_id']} / No. {row['section_no']}"
+        return (f"{row['code']}: {row['title']} / Section {row['section_no']} / "
+                f"{row['term']} {row['academic_year']}")
     return f"{row['code']}: {row.get('name', row.get('title'))}"
+
+
+def options_for(conn, table):
+    if table == 'course_section':
+        records = conn.execute("""
+            SELECT s.section_id, s.section_no, c.code, c.title, t.term, t.academic_year
+            FROM sis.course_section AS s
+            JOIN sis.course AS c ON c.course_id = s.course_id
+            JOIN sis.semester AS t ON t.semester_id = s.semester_id
+            ORDER BY s.section_id
+        """).fetchall()
+    else:
+        records = rows_for(conn, table)
+    pk = TABLES[table][1]
+    return {record[pk]: option_label(table, record) for record in records}
 
 
 def error_message(exc):
@@ -193,8 +209,7 @@ def records(table):
             options = {}
             for column, _, _, foreign in fields:
                 if foreign:
-                    foreign_pk = TABLES[foreign][1]
-                    options[column] = [(r[foreign_pk], option_label(foreign, r)) for r in rows_for(conn, foreign)]
+                    options[column] = options_for(conn, foreign)
         return render_template('records.html', tables=TABLES, table=table, title=title,
                                can_edit=can_edit, pk=pk, fields=fields, rows=data, form=form, options=options,
                                editing=editing, error=error), status

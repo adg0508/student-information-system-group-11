@@ -27,7 +27,15 @@
         <tbody>
           {% for row in rows %}<tr>
             <td>{{ row[pk] }}</td>
-            {% for column, label, kind, foreign in fields %}<td>{{ 'Not graded' if row[column] is none else row[column] }}</td>{% endfor %}
+            {% for column, label, kind, foreign in fields %}
+            <td>
+              {% if foreign and table in ('course_section', 'enrollment') %}
+                {{ options[column][row[column]] }}
+              {% else %}
+                {{ 'Not graded' if row[column] is none else row[column] }}
+              {% endif %}
+            </td>
+            {% endfor %}
             {% if can_edit %}<td class="actions"><a href="{{ url_for('records', table=table, edit=row[pk]) }}">Edit</a>
               <form method="post" action="{{ url_for('records', table=table) }}" onsubmit="return confirm('Delete this record?')">
                 <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="record_id" value="{{ row[pk] }}">
@@ -49,7 +57,7 @@
           {% if foreign %}
           <select id="{{ column }}" name="{{ column }}" required>
             <option value="">Select {{ label|lower }}</option>
-            {% for value, caption in options[column] %}
+            {% for value, caption in options[column].items() %}
             <option value="{{ value }}" {% if form.get(column, '')|string == value|string %}selected{% endif %}>{{ caption }}</option>
             {% endfor %}
           </select>
