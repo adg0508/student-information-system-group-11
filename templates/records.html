@@ -3,52 +3,137 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1F3A">
   <title>{{ title }} | Student Information System</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7.5' fill='%230E3A86'/%3E%3Cpath d='M16 8 27 13.2 16 18.4 5 13.2Z' fill='%23fff'/%3E%3Cpath d='M10.2 15.8v4.4c0 1.9 2.6 3.4 5.8 3.4s5.8-1.5 5.8-3.4v-4.4M25 14.2v5.6' stroke='%23fff' stroke-width='2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
+{% set groups = [('People', ['student', 'instructor']), ('Catalogue', ['department', 'course', 'semester']), ('Teaching', ['course_section', 'enrollment'])] %}
+{% set icons = {
+  'student': 'M5.8 8a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0M3.5 19c.6-3 2.9-4.8 5.5-4.8s4.9 1.8 5.5 4.8M13.9 9a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0M15.6 14.3c2.5-.2 4.4 1.4 4.9 4.7',
+  'instructor': 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM6.8 11a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0M5.8 16.5c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3',
+  'department': 'M3.5 9 12 4.5 20.5 9M4.5 20h15M6.5 11v6.5M10.5 11v6.5M13.5 11v6.5M17.5 11v6.5',
+  'course': 'M4 5.5c2.5-1 5-1 8 .8 3-1.8 5.5-1.8 8-.8V19c-2.5-1-5-1-8 .8-3-1.8-5.5-1.8-8-.8ZM12 6.3v13.5',
+  'semester': 'M6 5h12a2.5 2.5 0 0 1 2.5 2.5v10A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-10A2.5 2.5 0 0 1 6 5ZM3.5 9.5h17M8 3v4M16 3v4',
+  'course_section': 'M6 9h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM6.5 6h11M8.5 3.2h7',
+  'enrollment': 'M10 6.5h10M10 12h10M10 17.5h10M4 6.6l1.3 1.3L7.6 5.5M4 12.1l1.3 1.3 2.3-2.4M4 17.6l1.3 1.3 2.3-2.4'
+} %}
+{% set nouns = {
+  'department': ('department', 'a department', 'Academic departments. Students, instructors and courses each belong to one.'),
+  'student': ('student', 'a student', 'Every student has one record, linked to their department.'),
+  'instructor': ('instructor', 'an instructor', 'Teaching staff and the department they work in.'),
+  'course': ('course', 'a course', 'Courses in the catalogue, with credits and the department that offers them.'),
+  'semester': ('semester', 'a semester', 'Academic terms with their start and end dates.'),
+  'course_section': ('course section', 'a course section', 'A course taught by one instructor in one semester.'),
+  'enrollment': ('enrollment', 'an enrollment', 'Which student takes which section, and the grade once it is entered.')
+} %}
+{% set noun, noun_a, about = nouns.get(table, ('record', 'a record', '')) %}
+{% set is_admin = session.username == 'admin' %}
 <body>
-  <header><h1>Student Information System</h1><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="logout">Sign out ({{ session.username }})</button></form></header>
-  <div class="workspace">
-  <nav aria-label="Records">
-    {% for name, config in tables.items() %}
-    <a href="{{ url_for('records', table=name) }}" {% if table == name %}aria-current="page"{% endif %}>{{ config[0] }}</a>
-    {% endfor %}
-  </nav>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2D6BDA"/><stop offset="1" stop-color="#0E3A86"/></linearGradient></defs><rect width="32" height="32" rx="7.5" fill="url(#mk)"/><path class="cap" d="M16 8 27 13.2 16 18.4 5 13.2Z"/><path class="line" d="M10.2 15.8v4.4c0 1.9 2.6 3.4 5.8 3.4s5.8-1.5 5.8-3.4v-4.4M25 14.2v5.6"/></svg>
+      <span>Student Information System</span>
+    </a>
+    <nav aria-label="Records">
+      {% for group, names in groups %}
+      <p class="nav-group">{{ group }}</p>
+      {% for name in names if name in tables %}
+      <a href="{{ url_for('records', table=name) }}" {% if table == name %}aria-current="page"{% endif %}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icons[name] }}"/></svg>{{ tables[name][0] }}
+      </a>
+      {% endfor %}
+      {% endfor %}
+    </nav>
+    <div class="account">
+      <span class="avatar" aria-hidden="true">{{ (session.username or '?')[0]|upper }}</span>
+      <div class="who">
+        <strong>{{ 'Administrator' if is_admin else 'Reader' }}</strong>
+        <span>{{ 'Can view and change records' if is_admin else 'Can view records' }}</span>
+      </div>
+      <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ session.csrf }}"><button class="logout" type="submit">Sign out</button></form>
+    </div>
+  </aside>
+
   <main>
-    <h2>{{ title }}</h2>
-    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-    {% if request.args.get('saved') in ('insert', 'update', 'delete') %}
-    <p class="success" role="status">{{ {'insert':'Record inserted.', 'update':'Record updated.', 'delete':'Record deleted.'}[request.args['saved']] }}</p>
+    <header class="page-head">
+      <div>
+        <h1>{{ title }}{% if fields %} <span class="count" title="Number of records">{{ rows|length }}</span>{% endif %}</h1>
+        {% if about %}<p class="lede">{{ about }}</p>{% endif %}
+      </div>
+      {% if fields and can_edit %}<a class="btn btn-primary" href="{{ url_for('records', table=table) }}#editor">Add {{ noun }}</a>{% endif %}
+    </header>
+
+    {% if error %}
+    <div class="notice notice-error" role="alert">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M10 5.75v5.5M10 14.1v.15"/></svg>
+      <p>{{ error }}</p>
+    </div>
     {% endif %}
+    {% if request.args.get('saved') in ('insert', 'update', 'delete') %}
+    <div class="notice notice-success" role="status">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.25"/><path d="M6.4 10.3l2.4 2.4 4.8-5"/></svg>
+      <p>{{ {'insert': noun|capitalize ~ ' added.', 'update': 'Changes saved.', 'delete': noun|capitalize ~ ' deleted.'}[request.args['saved']] }}</p>
+    </div>
+    {% endif %}
+
     {% if fields %}
-    <section aria-label="Stored records" class="records">
+    <section aria-label="Stored records" class="table-wrap">
       <table>
-        <thead><tr><th scope="col">ID</th>{% for column, label, kind, foreign in fields %}<th scope="col">{{ label }}</th>{% endfor %}{% if can_edit %}<th scope="col">Actions</th>{% endif %}</tr></thead>
+        <thead><tr>
+          <th scope="col" class="id">ID</th>
+          {% for column, label, kind, foreign in fields %}<th scope="col" {% if kind == 'number' and not foreign %}class="num"{% endif %}>{{ label }}</th>{% endfor %}
+          {% if can_edit %}<th scope="col" class="actions"><span class="visually-hidden">Actions</span></th>{% endif %}
+        </tr></thead>
         <tbody>
-          {% for row in rows %}<tr>
-            <td>{{ row[pk] }}</td>
+          {% for row in rows %}
+          <tr {% if editing == row[pk] %}class="is-editing"{% endif %}>
+            <td class="id">{{ row[pk] }}</td>
             {% for column, label, kind, foreign in fields %}
-            <td>
-              {% if foreign and table in ('course_section', 'enrollment') %}
-                {{ options[column][row[column]] }}
-              {% else %}
-                {{ 'Not graded' if row[column] is none else row[column] }}
-              {% endif %}
+            {% set value = row[column] %}
+            <td {% if kind == 'number' and not foreign %}class="num"{% endif %}>
+              {%- if foreign -%}
+                {%- set label = options[column].get(value, value)|string -%}
+                {%- if ' / ' in label -%}
+                  {%- set parts = label.split(' / ') -%}
+                  <span class="cell-main">{{ parts[0] }}</span><span class="cell-sub">{{ parts[1:]|join(', ') }}</span>
+                {%- elif ': ' in label -%}
+                  {%- set parts = label.split(': ', 1) -%}
+                  <span class="cell-main">{{ parts[1] }}</span><span class="cell-sub">{{ parts[0] }}</span>
+                {%- else -%}
+                  {{ label }}
+                {%- endif -%}
+              {%- elif value is none -%}
+                <span class="pill">Not graded</span>
+              {%- else -%}
+                {{ value }}
+              {%- endif -%}
             </td>
             {% endfor %}
-            {% if can_edit %}<td class="actions"><a href="{{ url_for('records', table=table, edit=row[pk]) }}">Edit</a>
-              <form method="post" action="{{ url_for('records', table=table) }}" onsubmit="return confirm('Delete this record?')">
+            {% if can_edit %}
+            <td class="actions">
+              <a class="btn btn-tinted" href="{{ url_for('records', table=table, edit=row[pk]) }}#editor">Edit</a>
+              <form method="post" action="{{ url_for('records', table=table) }}" onsubmit="return confirm('Delete this {{ noun }}?')">
                 <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="delete"><input type="hidden" name="record_id" value="{{ row[pk] }}">
-                <button class="delete" type="submit" aria-label="Delete record {{ row[pk] }}">Delete</button>
+                <button class="btn btn-delete" type="submit" aria-label="Delete record {{ row[pk] }}">Delete</button>
               </form>
-            </td>{% endif %}
-          </tr>{% else %}<tr><td colspan="{{ fields|length + 2 }}">No records.</td></tr>{% endfor %}
+            </td>
+            {% endif %}
+          </tr>
+          {% else %}
+          <tr><td class="empty" colspan="{{ fields|length + 2 }}">No {{ title|lower }} yet.{% if can_edit %} Add the first one with the form below.{% endif %}</td></tr>
+          {% endfor %}
         </tbody>
       </table>
     </section>
+
     {% if can_edit %}
-    <section class="entry" aria-labelledby="form-title">
-      <h3 id="form-title">{{ 'Update record ' ~ editing if editing else 'Insert record' }}</h3>
+    <section class="editor-panel {% if editing %}is-editing{% endif %}" id="editor" aria-labelledby="form-title">
+      <div class="editor-head">
+        <h2 id="form-title">{{ 'Edit ' ~ noun ~ ' ' ~ editing if editing else 'Add ' ~ noun_a }}</h2>
+        <p>{{ 'Change the fields you need, then save.' if editing else 'Fill in every field, then add the record.' }}</p>
+      </div>
       <form method="post" action="{{ url_for('records', table=table) }}" class="editor">
         <input type="hidden" name="csrf" value="{{ session.csrf }}"><input type="hidden" name="action" value="{{ 'update' if editing else 'insert' }}">
         {% if editing %}<input type="hidden" name="record_id" value="{{ editing }}">{% endif %}
@@ -69,13 +154,15 @@
           {% endif %}
         </label>
         {% endfor %}
-        <div class="buttons"><button type="submit">{{ 'Update' if editing else 'Insert' }}</button>
-        {% if editing %}<a href="{{ url_for('records', table=table) }}">Cancel</a>{% endif %}</div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Add ' ~ noun }}</button>
+          {% if editing %}<a class="btn btn-tinted" href="{{ url_for('records', table=table) }}">Cancel</a>{% endif %}
+        </div>
       </form>
     </section>
     {% endif %}
     {% endif %}
   </main>
-  </div>
+</div>
 </body>
 </html>
